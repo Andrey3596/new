@@ -1,0 +1,40 @@
+<script setup>
+import useProfileStore from '@/stores/profileStore';
+import { ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router'; // Для редиректа после входа
+
+const profileStore = useProfileStore();
+const { isAuthenticated, userName } = storeToRefs(profileStore)
+const router = useRouter();
+
+const username = ref("")
+const password = ref("")
+
+async function onLoginClick() {
+    // Получаем true (если зашел) или false (если неверный пароль)
+    const success = await profileStore.login(username.value, password.value);
+    
+    if (success) {
+        router.push('/'); // Если зашли, кидаем на главную
+    } else {
+        alert("Неверный логин или пароль");
+    }
+}
+</script>
+
+<template>
+    <div class="d-flex justify-content-center p-4">
+        <form style="width: 350px" @submit.prevent.stop="onLoginClick">
+            <div class="mb-3">
+                <label class="form-label">Логин</label>
+                <input v-model="username" required type="text" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Пароль</label>
+                <input v-model="password" required type="password" class="form-control">
+            </div>
+            <button class="btn btn-primary">Войти</button>
+        </form>
+    </div>
+</template>
