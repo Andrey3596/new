@@ -22,6 +22,9 @@ from rest_framework.permissions import BasePermission
 import datetime
 import pyotp
 from orders.permissions import TotpRequired
+from openpyxl import Workbook
+from django.http import HttpResponse
+
 
 class OrdersViewSet(
     mixins.CreateModelMixin,
@@ -50,6 +53,16 @@ class OrdersViewSet(
         )
         serializer = self.statsSerializer(instance=stats)
         return Response(serializer.data)
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            qs = qs.filter(status=status_param)
+        user_param = self.request.query_params.get('user_id')
+        if user_param:
+            qs = qs.filter(user_id=user_param)
+        return qs
     
     
 class CategorysViewSet(mixins.CreateModelMixin,
@@ -80,6 +93,13 @@ class CategorysViewSet(mixins.CreateModelMixin,
         if self.action in ['list', 'retrieve']:
             return [IsAuthenticated()]
         return [IsAuthenticated(), TotpRequired()]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        name_param = self.request.query_params.get('name')
+        if name_param:
+            qs = qs.filter(name__icontains=name_param)
+        return qs
 
 class DishsViewSet(mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
@@ -130,6 +150,39 @@ class DishsViewSet(mixins.CreateModelMixin,
         )
         serializer = self.statsSerializer(instance=stats)
         return Response(serializer.data)
+    
+    @action(detail=False, methods=['GET'], url_path="export")
+    def export_excel(self, request, *args, **kwargs):
+        # Берем данные с учетом прав доступа (обычный юзер - свои, админ - все)
+        queryset = self.filter_queryset(self.get_queryset())
+
+        # Создаем Excel-файл
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Блюда"
+
+        # Записываем заголовки столбцов
+        ws.append(["ID", "Название", "Описание", "Цена", "Категория", "Автор"])
+
+        # Записываем данные из базы
+        for dish in queryset:
+            ws.append([
+                dish.id,
+                dish.name,
+                dish.description,
+                float(dish.price) if dish.price else 0,
+                dish.category.name if dish.category else "—",
+                dish.user.username if dish.user else "—"
+            ])
+
+        # Формируем ответ для скачивания
+        response = HttpResponse(
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        response['Content-Disposition'] = 'attachment; filename="dishes_export.xlsx"'
+        wb.save(response)
+        
+        return response
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
@@ -171,6 +224,13 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
         )
         serializer = self.statsSerializer(instance=stats)
         return Response(serializer.data)
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        order_param = self.request.query_params.get('order')
+        if order_param:
+            qs = qs.filter(order_id=order_param)
+        return qs
 
 class OTPRequired(BasePermission):
     def has_permission(self, request, view):

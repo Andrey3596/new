@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount, watch } from 'vue' // <-- Добавили watch
+import { ref, onBeforeMount, watch } from 'vue'
 import axios from 'axios'
 import useProfileStore from '@/stores/profileStore'
 
@@ -10,13 +10,12 @@ const categories = ref([])
 const currentUser = ref({})
 const allProfiles = ref([])
 
-// --- НОВОЕ: Переменные для фильтров и пагинации ---
+// --- Переменные для фильтров и пагинации ---
 const selectedUserId = ref('') 
 const filterName = ref('')
 const filterPrice = ref('')
 const page = ref(1)
 const totalDishes = ref(0)
-// ---------------------------------------------------
 
 const dishStats = ref({}) 
 
@@ -27,7 +26,6 @@ async function fetchMeAndProfiles() {
     
     if (currentUser.value.is_superuser) {
       const profiles = await axios.get('/api/profile/')
-      // ТАК КАК ВКЛЮЧЕНА ПАГИНАЦИЯ, берем .results
       allProfiles.value = profiles.data.results ? profiles.data.results : profiles.data 
     }
   } catch (e) {
@@ -35,7 +33,6 @@ async function fetchMeAndProfiles() {
   }
 }
 
-// --- НОВОЕ: Обновленная функция загрузки ---
 async function fetchDishes() {
   const params = {
     page: page.value,
@@ -46,26 +43,21 @@ async function fetchDishes() {
     
   const r = await axios.get('/api/dishes/', { params })
   
-  // ТАК КАК ВКЛЮЧЕНА ПАГИНАЦИЯ, данные теперь в results
   dishes.value = r.data.results
   totalDishes.value = r.data.count
 }
 
-// При смене фильтра сбрасываем страницу на первую
 function onFilterChange() {
   page.value = 1
   fetchDishes()
 }
 
-// Следим за сменой страницы
 watch(page, () => {
   fetchDishes()
 })
-// ------------------------------------------
 
 async function fetchCategories() {
   const r = await axios.get('/api/categories/')
-  // ТАК КАК ВКЛЮЧЕНА ПАГИНАЦИЯ, берем .results
   categories.value = r.data.results ? r.data.results : r.data
 }
 
@@ -73,6 +65,22 @@ async function fetchDishStats() {
   const r = await axios.get('/api/dishes/stats/')
   dishStats.value = r.data
 }
+
+// --- НОВОЕ: Функция выгрузки в Excel (Задание 10) ---
+async function exportToExcel() {
+  // Запрашиваем файл как бинарные данные (blob)
+  const r = await axios.get('/api/dishes/export/', { responseType: 'blob' })
+  
+  // Создаем ссылку для скачивания
+  const url = window.URL.createObjectURL(new Blob([r.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', 'dishes_export.xlsx')
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+// ----------------------------------------------------
 
 const dishToAdd = ref({ name: '', description: '', price: '', category_id: '' })
 const dishAddPictureRef = ref()
@@ -216,6 +224,13 @@ onBeforeMount(async () => {
     Мин. цена: {{ dishStats.min_price }}
   </div>
   
+  <!-- НОВОЕ: Кнопка выгрузки в Excel (Задание 10) -->
+  <div class="mb-3">
+    <button class="btn btn-success" @click="exportToExcel">
+      <i class="bi bi-file-earmark-excel"></i> Скачать в Excel
+    </button>
+  </div>
+
   <!-- Фильтр по автору (только для суперюзера) -->
   <div v-if="currentUser.is_superuser" class="mb-3 d-flex align-items-center gap-2 bg-light p-2 rounded border">
     <label class="fw-bold mb-0">Фильтр по автору (Superuser):</label>
@@ -227,7 +242,7 @@ onBeforeMount(async () => {
     </select>
   </div>
 
-  <!-- НОВОЕ: Фильтры по столбцам (Название и Цена) -->
+  <!-- Фильтры по столбцам (Название и Цена) -->
   <div class="mb-3 d-flex gap-2">
     <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Фильтр по названию" style="max-width: 250px;" />
     <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена до..." style="max-width: 150px;" />
@@ -317,7 +332,7 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
-  <!-- НОВОЕ: Блок пагинации -->
+  <!-- Блок пагинации -->
   <nav aria-label="Page navigation">
     <ul class="pagination justify-content-center">
       <li class="page-item" :class="{ disabled: page === 1 }">

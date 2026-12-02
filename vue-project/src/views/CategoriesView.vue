@@ -1,17 +1,30 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, watch } from 'vue'
 import axios from 'axios'
 import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
-
 const categories = ref([])
+const page = ref(1)
+const totalCategories = ref(0)
+const filterName = ref('')
 
 async function fetchCategories() {
-  const r = await axios.get('/api/categories/')
-  // ИСПРАВЛЕНО: Берем данные из results
+  const params = {
+    page: page.value,
+    name: filterName.value || undefined
+  }
+  const r = await axios.get('/api/categories/', { params })
   categories.value = r.data.results ? r.data.results : r.data
+  totalCategories.value = r.data.count || r.data.length
 }
+
+function onFilterChange() {
+  page.value = 1
+  fetchCategories()
+}
+
+watch(page, () => { fetchCategories() })
 
 const categoryToAdd = ref({ name: '' })
 const categoryAddPictureRef = ref()
@@ -28,11 +41,9 @@ async function onCategoryAdd() {
   if (categoryAddPictureRef.value.files[0]) {
     formData.append('picture', categoryAddPictureRef.value.files[0])
   }
-
   await axios.post('/api/categories/', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
-
   categoryToAdd.value = { name: '' }
   categoryAddPictureRef.value.value = ''
   categoryAddPicturePreviewUrl.value = ''
@@ -64,18 +75,15 @@ async function onCategoryUpdate() {
   if (categoryEditPictureRef.value.files[0]) {
     formData.append('picture', categoryEditPictureRef.value.files[0])
   }
-
   await axios.put(`/api/categories/${categoryToEdit.value.id}/`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
-
   categoryEditPictureRef.value.value = ''
   categoryEditPicturePreviewUrl.value = ''
   await fetchCategories()
 }
 
 const imageViewerUrl = ref('')
-
 function openImageViewer(url) {
   imageViewerUrl.value = url
   const modal = new bootstrap.Modal(document.getElementById('imageViewerModal'))
@@ -83,7 +91,6 @@ function openImageViewer(url) {
 }
 
 const categoryStats = ref({})
-
 async function fetchCategoryStats() {
   const r = await axios.get('/api/categories/stats/')
   categoryStats.value = r.data
@@ -103,6 +110,11 @@ onBeforeMount(async () => {
     Статистика: Всего записей: {{ categoryStats.count }} | 
     Минимальный ID: {{ categoryStats.min_id }} | 
     Максимальный ID: {{ categoryStats.max_id }}
+  </div>
+
+  <!-- ФИЛЬТР ПО СТОЛБЦУ -->
+  <div class="mb-3 d-flex gap-2">
+    <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Фильтр по названию" style="max-width: 250px;" />
   </div>
 
   <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
@@ -149,6 +161,21 @@ onBeforeMount(async () => {
     </li>
   </ul>
 
+  <!-- ПАГИНАЦИЯ -->
+  <nav aria-label="Page navigation" class="mt-3">
+    <ul class="pagination justify-content-center">
+      <li class="page-item" :class="{ disabled: page === 1 }">
+        <button class="page-link" @click="page -= 1">Назад</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">Страница {{ page }} (Всего: {{ totalCategories }})</span>
+      </li>
+      <li class="page-item" :class="{ disabled: categories.length < 10 }">
+        <button class="page-link" @click="page += 1">Вперед</button>
+      </li>
+    </ul>
+  </nav>
+
   <div class="modal fade" id="editCategoryModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -158,14 +185,9 @@ onBeforeMount(async () => {
         </div>
         <div class="modal-body">
           <input v-model="categoryToEdit.name" class="form-control mb-2" />
-
-          <img v-if="categoryToEdit.picture" :src="categoryToEdit.picture"
-               style="max-height: 100px;" class="mb-2" />
-
-          <input class="form-control mb-2" type="file"
-                 ref="categoryEditPictureRef" @change="onCategoryEditPictureChange" />
-          <img v-if="categoryEditPicturePreviewUrl" :src="categoryEditPicturePreviewUrl"
-               style="max-height: 100px;" />
+          <img v-if="categoryToEdit.picture" :src="categoryToEdit.picture" style="max-height: 100px;" class="mb-2" />
+          <input class="form-control mb-2" type="file" ref="categoryEditPictureRef" @change="onCategoryEditPictureChange" />
+          <img v-if="categoryEditPicturePreviewUrl" :src="categoryEditPicturePreviewUrl" style="max-height: 100px;" />
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
@@ -189,6 +211,3 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-</style>

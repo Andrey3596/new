@@ -1,9 +1,12 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, watch } from 'vue'
 import axios from 'axios'
 
 const orders = ref([])
 const profiles = ref([])
+const page = ref(1)
+const totalOrders = ref(0)
+const filterStatus = ref('')
 
 const statuses = [
   { value: 'processing', label: 'В обработке' },
@@ -13,16 +16,26 @@ const statuses = [
 ]
 
 async function fetchOrders() {
-  const r = await axios.get('/api/orders/')
-  // ИСПРАВЛЕНО: Берем данные из results
+  const params = {
+    page: page.value,
+    status: filterStatus.value || undefined
+  }
+  const r = await axios.get('/api/orders/', { params })
   orders.value = r.data.results ? r.data.results : r.data
+  totalOrders.value = r.data.count || r.data.length
 }
 
 async function fetchProfiles() {
   const r = await axios.get('/api/profile/')
-  // ИСПРАВЛЕНО: Берем данные из results
   profiles.value = r.data.results ? r.data.results : r.data
 }
+
+function onFilterChange() {
+  page.value = 1
+  fetchOrders()
+}
+
+watch(page, () => { fetchOrders() })
 
 const orderToAdd = ref({ user_id: '', status: 'processing', total_amount: '0.00' })
 
@@ -62,7 +75,6 @@ async function onOrderUpdate() {
 }
 
 const orderStats = ref({})
-
 async function fetchOrderStats() {
   const r = await axios.get('/api/orders/stats/')
   orderStats.value = r.data
@@ -84,13 +96,19 @@ onBeforeMount(async () => {
     Мин. сумма: {{ orderStats.min_amount }}
   </div>
 
+  <!-- ФИЛЬТР ПО СТАТУСУ -->
+  <div class="mb-3 d-flex gap-2">
+    <select v-model="filterStatus" @change="onFilterChange" class="form-select" style="max-width: 200px;">
+      <option value="">Все статусы</option>
+      <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
+    </select>
+  </div>
+
   <form @submit.prevent="onOrderAdd" class="row g-2 mb-3">
     <div class="col">
       <select v-model="orderToAdd.user_id" class="form-select" required>
         <option value="" disabled>Пользователь</option>
-        <option v-for="p in profiles" :key="p.id" :value="p.id">
-          {{ p.user.username }}
-        </option>
+        <option v-for="p in profiles" :key="p.id" :value="p.id">{{ p.user.username }}</option>
       </select>
     </div>
     <div class="col">
@@ -135,6 +153,21 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
+  <!-- ПАГИНАЦИЯ -->
+  <nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+      <li class="page-item" :class="{ disabled: page === 1 }">
+        <button class="page-link" @click="page -= 1">Назад</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">Страница {{ page }} (Всего: {{ totalOrders }})</span>
+      </li>
+      <li class="page-item" :class="{ disabled: orders.length < 10 }">
+        <button class="page-link" @click="page += 1">Вперед</button>
+      </li>
+    </ul>
+  </nav>
+
   <div class="modal fade" id="editOrderModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -144,9 +177,7 @@ onBeforeMount(async () => {
         </div>
         <div class="modal-body">
           <select v-model="orderToEdit.user_id" class="form-select mb-2">
-            <option v-for="p in profiles" :key="p.id" :value="p.id">
-              {{ p.user.username }}
-            </option>
+            <option v-for="p in profiles" :key="p.id" :value="p.id">{{ p.user.username }}</option>
           </select>
           <select v-model="orderToEdit.status" class="form-select mb-2">
             <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
@@ -161,6 +192,3 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-</style>

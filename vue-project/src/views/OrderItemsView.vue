@@ -1,28 +1,40 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, watch } from 'vue'
 import axios from 'axios'
 
 const orderItems = ref([])
 const orders = ref([])
 const dishes = ref([])
+const page = ref(1)
+const totalItems = ref(0)
+const filterOrder = ref('')
 
 async function fetchOrderItems() {
-  const r = await axios.get('/api/orderitems/')
-  // ИСПРАВЛЕНО: Берем данные из results
+  const params = {
+    page: page.value,
+    order: filterOrder.value || undefined
+  }
+  const r = await axios.get('/api/orderitems/', { params })
   orderItems.value = r.data.results ? r.data.results : r.data
+  totalItems.value = r.data.count || r.data.length
 }
 
 async function fetchOrders() {
   const r = await axios.get('/api/orders/')
-  // ИСПРАВЛЕНО: Берем данные из results
   orders.value = r.data.results ? r.data.results : r.data
 }
 
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/')
-  // ИСПРАВЛЕНО: Берем данные из results
   dishes.value = r.data.results ? r.data.results : r.data
 }
+
+function onFilterChange() {
+  page.value = 1
+  fetchOrderItems()
+}
+
+watch(page, () => { fetchOrderItems() })
 
 const itemToAdd = ref({ order: '', dish_id: '', quantity: 1, price: '' })
 
@@ -65,7 +77,6 @@ async function onItemUpdate() {
 }
 
 const itemStats = ref({})
-
 async function fetchItemStats() {
   const r = await axios.get('/api/orderitems/stats/')
   itemStats.value = r.data
@@ -86,6 +97,11 @@ onBeforeMount(async () => {
     Среднее кол-во: {{ itemStats.avg_quantity ? itemStats.avg_quantity.toFixed(2) : 0 }} | 
     Макс. кол-во: {{ itemStats.max_quantity }} | 
     Мин. кол-во: {{ itemStats.min_quantity }}
+  </div>
+
+  <!-- ФИЛЬТР ПО ЗАКАЗУ -->
+  <div class="mb-3 d-flex gap-2">
+    <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID Заказа" style="max-width: 150px;" />
   </div>
 
   <form @submit.prevent="onItemAdd" class="row g-2 mb-3">
@@ -139,6 +155,21 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
+  <!-- ПАГИНАЦИЯ -->
+  <nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+      <li class="page-item" :class="{ disabled: page === 1 }">
+        <button class="page-link" @click="page -= 1">Назад</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">Страница {{ page }} (Всего: {{ totalItems }})</span>
+      </li>
+      <li class="page-item" :class="{ disabled: orderItems.length < 10 }">
+        <button class="page-link" @click="page += 1">Вперед</button>
+      </li>
+    </ul>
+  </nav>
+
   <div class="modal fade" id="editItemModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -164,6 +195,3 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-</style>
