@@ -96,7 +96,6 @@ onBeforeMount(async () => {
     Мин. сумма: {{ orderStats.min_amount }}
   </div>
 
-  <!-- ФИЛЬТР ПО СТАТУСУ -->
   <div class="mb-3 d-flex gap-2">
     <select v-model="filterStatus" @change="onFilterChange" class="form-select" style="max-width: 200px;">
       <option value="">Все статусы</option>
@@ -153,7 +152,6 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
-  <!-- ПАГИНАЦИЯ -->
   <nav aria-label="Page navigation">
     <ul class="pagination justify-content-center">
       <li class="page-item" :class="{ disabled: page === 1 }">

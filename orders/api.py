@@ -1,26 +1,19 @@
-#from rest_framework.viewsets import GenericViewSet
-
 from rest_framework import mixins, viewsets
 from rest_framework.viewsets import ModelViewSet
-from orders.models import Dish,Category, Order, OrderItem,Profile,DishImage
+from orders.models import Dish, Category, Order, OrderItem, Profile, DishImage
 from orders.serializers import OrderSerializer, CategorySerializer, DishSerializer, OrderItemSerializer, ProfileSerializer, DishImageSerializer
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 from django.contrib.auth.models import User
 from rest_framework.viewsets import GenericViewSet
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.db.models import Avg, Count, Max, Min
 from rest_framework import serializers
 import pyotp
-from django.core.cache import cache
-from rest_framework.permissions import BasePermission
 import datetime
-import pyotp
 from orders.permissions import TotpRequired
 from openpyxl import Workbook
 from django.http import HttpResponse
@@ -115,7 +108,6 @@ class DishsViewSet(mixins.CreateModelMixin,
     def get_queryset(self):
         qs = super().get_queryset()
         
-       
         name_param = self.request.query_params.get('name')
         if name_param:
             qs = qs.filter(name__icontains=name_param)
@@ -124,14 +116,12 @@ class DishsViewSet(mixins.CreateModelMixin,
         if price_param:
             qs = qs.filter(price__lte=price_param) 
 
-        
         if self.request.user.is_superuser:
             user_id = self.request.query_params.get('user')
             if user_id:
                 qs = qs.filter(user_id=user_id)
             return qs 
             
-        
         return qs.filter(user=self.request.user)
 
     class statsSerializer(serializers.Serializer):
@@ -153,18 +143,14 @@ class DishsViewSet(mixins.CreateModelMixin,
     
     @action(detail=False, methods=['GET'], url_path="export")
     def export_excel(self, request, *args, **kwargs):
-        # Берем данные с учетом прав доступа (обычный юзер - свои, админ - все)
         queryset = self.filter_queryset(self.get_queryset())
 
-        # Создаем Excel-файл
         wb = Workbook()
         ws = wb.active
         ws.title = "Блюда"
 
-        # Записываем заголовки столбцов
         ws.append(["ID", "Название", "Описание", "Цена", "Категория", "Автор"])
 
-        # Записываем данные из базы
         for dish in queryset:
             ws.append([
                 dish.id,
@@ -175,7 +161,6 @@ class DishsViewSet(mixins.CreateModelMixin,
                 dish.user.username if dish.user else "—"
             ])
 
-        # Формируем ответ для скачивания
         response = HttpResponse(
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
@@ -232,9 +217,6 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
             qs = qs.filter(order_id=order_param)
         return qs
 
-class OTPRequired(BasePermission):
-    def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and cache.get(f'otp_good_{request.user.id}', False))
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
@@ -250,7 +232,7 @@ class ProfileViewSet(GenericViewSet):
             data.update({
                 "username": self.request.user.username,
                 "id": self.request.user.id,
-                "is_superuser": self.request.user.is_superuser, # Нужно для фильтра на странице "Блюда"
+                "is_superuser": self.request.user.is_superuser,
                 "role": self.request.user.profile.role if hasattr(self.request.user, 'profile') else 0,
             })
 
@@ -301,7 +283,6 @@ class ProfileViewSet(GenericViewSet):
         k = pyotp.TOTP(self.request.user.profile.totp_key)
         if k.verify(serializer.validated_data['key']):
             request.session['totp_activated'] = True
-            # Сохраняем время как timestamp (число), чтобы сессия не ломалась
             request.session['totp_timeout'] = (datetime.datetime.now() + datetime.timedelta(seconds=60)).timestamp()
             return Response({'status': 'ok'})
             

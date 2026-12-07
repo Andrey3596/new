@@ -7,7 +7,6 @@ class TotpRequired(BasePermission):
     def has_permission(self, request, view):
         totp_timeout = request.session.get('totp_timeout')
         
-        # Если время не задано или оно вышло - запрещаем
         if not totp_timeout or totp_timeout < datetime.datetime.now().timestamp():
             return False
             

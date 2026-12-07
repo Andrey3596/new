@@ -25,7 +25,6 @@ async function onLogoutButtonClick() {
                     <li class="nav-item">
                         <router-link class="nav-link" to="/categories">Категории</router-link>
                     </li>
-                    <!-- Добавляем ссылки: -->
                     <li class="nav-item">
                         <router-link class="nav-link" to="/orders">Заказы</router-link>
                     </li>

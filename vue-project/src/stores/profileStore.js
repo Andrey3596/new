@@ -31,9 +31,8 @@ const useProfileStore = defineStore('profileStore', () => {
     async function logout() {
         await axios.post("/api/profile/logout/");
         await fetchMe();
-        isOtpGood.value = false; // При выходе сбрасываем OTP
+        isOtpGood.value = false;
     }
-
     
     async function checkOtpStatus() {
         const r = await axios.get('/api/profile/otp-status/');

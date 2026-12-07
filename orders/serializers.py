@@ -1,4 +1,4 @@
-from orders.models import Dish, Category, Order, OrderItem, Profile,DishImage 
+from orders.models import Dish, Category, Order, OrderItem, Profile, DishImage
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
@@ -29,13 +29,11 @@ class DishImageSerializer(serializers.ModelSerializer):
         fields = ['id', 'dish', 'picture']
 
 
-
 class DishSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(), write_only=True, source='category'
     )
-    
     user = UserSerializer(read_only=True) 
 
     class Meta:
@@ -43,7 +41,6 @@ class DishSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'description', 'price', 'category', 'category_id', 'picture', 'user']
 
     def create(self, validated_data):
-        
         if 'request' in self.context:
             validated_data['user'] = self.context['request'].user
         return super().create(validated_data)
@@ -63,10 +60,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
-    # Используем ProfileSerializer, так как заказ привязан к профилю
     user = ProfileSerializer(read_only=True) 
     
-    # В queryset указываем Profile, а не User
     user_id = serializers.PrimaryKeyRelatedField(
         queryset=Profile.objects.all(), 
         write_only=True,

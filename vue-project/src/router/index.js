@@ -17,7 +17,6 @@ const router = createRouter({
     { path: "/dishes", component: DishesView },
     { path: "/categories", component: CategoriesView },
     { path: "/orders", component: OrdersView },
-    // Добавляем маршруты:
     { path: "/orderitems", component: OrderItemsView },
     { path: "/profiles", component: ProfilesView },
     { path: "/otp", component: OtpPage },

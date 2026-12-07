@@ -5,7 +5,6 @@ import { onBeforeMount } from 'vue';
 
 const profileStore = useProfileStore();
 
-// При запуске приложения проверяем, авторизован ли пользователь
 onBeforeMount(() => {
   profileStore.fetchMe();
 });

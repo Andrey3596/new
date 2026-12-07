@@ -10,7 +10,6 @@ const categories = ref([])
 const currentUser = ref({})
 const allProfiles = ref([])
 
-// --- Переменные для фильтров и пагинации ---
 const selectedUserId = ref('') 
 const filterName = ref('')
 const filterPrice = ref('')
@@ -20,16 +19,12 @@ const totalDishes = ref(0)
 const dishStats = ref({}) 
 
 async function fetchMeAndProfiles() {
-  try {
-    const me = await axios.get('/api/profile/me/')
-    currentUser.value = me.data
-    
-    if (currentUser.value.is_superuser) {
-      const profiles = await axios.get('/api/profile/')
-      allProfiles.value = profiles.data.results ? profiles.data.results : profiles.data 
-    }
-  } catch (e) {
-    console.error("Ошибка", e)
+  const me = await axios.get('/api/profile/me/')
+  currentUser.value = me.data
+  
+  if (currentUser.value.is_superuser) {
+    const profiles = await axios.get('/api/profile/')
+    allProfiles.value = profiles.data.results ? profiles.data.results : profiles.data 
   }
 }
 
@@ -52,7 +47,6 @@ function onFilterChange() {
   fetchDishes()
 }
 
-// --- Функция сброса всех фильтров (Баг 3) ---
 function resetFilters() {
   filterName.value = ''
   filterPrice.value = ''
@@ -60,7 +54,6 @@ function resetFilters() {
   page.value = 1
   fetchDishes()
 }
-// --------------------------------------------
 
 watch(page, () => {
   fetchDishes()
@@ -76,26 +69,16 @@ async function fetchDishStats() {
   dishStats.value = r.data
 }
 
-// --- Функция выгрузки в Excel (Баг 4) ---
 async function exportToExcel() {
-  try {
-    // Запрашиваем файл как бинарные данные
-    const r = await axios.get('/api/dishes/export/', { responseType: 'blob' })
-    
-    // Создаем ссылку для скачивания
-    const url = window.URL.createObjectURL(new Blob([r.data]))
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', 'dishes_export.xlsx')
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  } catch (e) {
-    console.error("Ошибка скачивания:", e)
-    alert("Ошибка скачивания Excel. Проверьте консоль браузера (F12) и убедитесь, что сервер Django перезапущен.")
-  }
+  const r = await axios.get('/api/dishes/export/', { responseType: 'blob' })
+  const url = window.URL.createObjectURL(new Blob([r.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', 'dishes_export.xlsx')
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
 }
-// ----------------------------------------------------
 
 const dishToAdd = ref({ name: '', description: '', price: '', category_id: '' })
 const dishAddPictureRef = ref()
@@ -239,14 +222,12 @@ onBeforeMount(async () => {
     Мин. цена: {{ dishStats.min_price }}
   </div>
   
-  <!-- Кнопка выгрузки в Excel -->
   <div class="mb-3">
     <button class="btn btn-success" @click="exportToExcel">
       <i class="bi bi-file-earmark-excel"></i> Скачать в Excel
     </button>
   </div>
 
-  <!-- Блок фильтров -->
   <div class="mb-4 p-3 bg-light rounded border">
     <h6 class="fw-bold mb-3">Фильтры:</h6>
     <div class="d-flex flex-wrap gap-3 align-items-end">

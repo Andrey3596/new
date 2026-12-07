@@ -12,7 +12,7 @@ const roleLabels = {
 
 async function fetchProfiles() {
   const r = await axios.get('/api/profile/')
-  profiles.value = r.data
+  profiles.value = r.data.results ? r.data.results : r.data
 }
 
 onBeforeMount(fetchProfiles)

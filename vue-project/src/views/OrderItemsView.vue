@@ -99,7 +99,6 @@ onBeforeMount(async () => {
     Мин. кол-во: {{ itemStats.min_quantity }}
   </div>
 
-  <!-- ФИЛЬТР ПО ЗАКАЗУ -->
   <div class="mb-3 d-flex gap-2">
     <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID Заказа" style="max-width: 150px;" />
   </div>
@@ -155,7 +154,6 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
-  <!-- ПАГИНАЦИЯ -->
   <nav aria-label="Page navigation">
     <ul class="pagination justify-content-center">
       <li class="page-item" :class="{ disabled: page === 1 }">

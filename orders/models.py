@@ -16,7 +16,6 @@ class Profile(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.totp_key:
-            import pyotp
             self.totp_key = pyotp.random_base32()
         super().save(*args, **kwargs)
 
@@ -30,7 +29,6 @@ def on_user_create(sender, instance, created, *args, **kwargs):
         Profile.objects.create(user=instance, role=Profile.Role.undefined)
         
         
-# Create your models here.
 class Category(models.Model):
     name = models.TextField("Название категории")
     picture = models.ImageField("Изображение", null=True, blank=True, upload_to="categories") 
@@ -56,7 +54,6 @@ class Dish(models.Model):
         
     def __str__(self):
         return self.name
-
 
 
 class Order(models.Model):
@@ -93,7 +90,6 @@ class OrderItem(models.Model):
     class Meta:
         verbose_name = 'Позиция заказа'
         verbose_name_plural = 'Позиции заказа'
-        
         
         
 class DishImage(models.Model):

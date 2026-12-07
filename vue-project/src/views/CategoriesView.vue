@@ -112,7 +112,6 @@ onBeforeMount(async () => {
     Максимальный ID: {{ categoryStats.max_id }}
   </div>
 
-  <!-- ФИЛЬТР ПО СТОЛБЦУ -->
   <div class="mb-3 d-flex gap-2">
     <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Фильтр по названию" style="max-width: 250px;" />
   </div>
@@ -161,7 +160,6 @@ onBeforeMount(async () => {
     </li>
   </ul>
 
-  <!-- ПАГИНАЦИЯ -->
   <nav aria-label="Page navigation" class="mt-3">
     <ul class="pagination justify-content-center">
       <li class="page-item" :class="{ disabled: page === 1 }">
