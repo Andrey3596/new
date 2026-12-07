@@ -13,7 +13,6 @@ axios.defaults.withCredentials = true;
 axios.defaults.xsrfCookieName = 'csrftoken';
 axios.defaults.xsrfHeaderName = 'X-CSRFToken';
 
-
 window.bootstrap = bootstrap
 
 const app = createApp(App)
