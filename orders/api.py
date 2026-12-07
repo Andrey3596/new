@@ -43,7 +43,7 @@ class OrdersViewSet(
         max_amount = serializers.FloatField()
         min_amount = serializers.FloatField()
 
-    @action(detail=False, methods=['GET'], url_path="stats")
+    @action(detail=False, methods=['GET'], url_path="stats", pagination_class=None)
     def get_stats(self, request, *args, **kwargs):
         stats = Order.objects.aggregate(
             count=Count('*'),
@@ -79,7 +79,7 @@ class CategorysViewSet(mixins.CreateModelMixin,
         min_id = serializers.IntegerField()
         max_id = serializers.IntegerField()
 
-    @action(detail=False, methods=['GET'], url_path="stats")
+    @action(detail=False, methods=['GET'], url_path="stats", pagination_class=None)
     def get_stats(self, request, *args, **kwargs):
         stats = Category.objects.aggregate(
             count=Count('*'),
@@ -140,7 +140,7 @@ class DishsViewSet(mixins.CreateModelMixin,
         max_price = serializers.FloatField()
         min_price = serializers.FloatField()
 
-    @action(detail=False, methods=['GET'], url_path="stats")
+    @action(detail=False, methods=['GET'], url_path="stats", pagination_class=None)
     def get_stats(self, request, *args, **kwargs):
         stats = Dish.objects.aggregate(
             count=Count('*'),
@@ -214,7 +214,7 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
         max_quantity = serializers.IntegerField()
         min_quantity = serializers.IntegerField()
 
-    @action(detail=False, methods=['GET'], url_path="stats")
+    @action(detail=False, methods=['GET'], url_path="stats", pagination_class=None)
     def get_stats(self, request, *args, **kwargs):
         stats = OrderItem.objects.aggregate(
             count=Count('*'),

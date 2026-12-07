@@ -52,6 +52,16 @@ function onFilterChange() {
   fetchDishes()
 }
 
+// --- Функция сброса всех фильтров (Баг 3) ---
+function resetFilters() {
+  filterName.value = ''
+  filterPrice.value = ''
+  selectedUserId.value = ''
+  page.value = 1
+  fetchDishes()
+}
+// --------------------------------------------
+
 watch(page, () => {
   fetchDishes()
 })
@@ -66,19 +76,24 @@ async function fetchDishStats() {
   dishStats.value = r.data
 }
 
-// --- НОВОЕ: Функция выгрузки в Excel (Задание 10) ---
+// --- Функция выгрузки в Excel (Баг 4) ---
 async function exportToExcel() {
-  // Запрашиваем файл как бинарные данные (blob)
-  const r = await axios.get('/api/dishes/export/', { responseType: 'blob' })
-  
-  // Создаем ссылку для скачивания
-  const url = window.URL.createObjectURL(new Blob([r.data]))
-  const link = document.createElement('a')
-  link.href = url
-  link.setAttribute('download', 'dishes_export.xlsx')
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+  try {
+    // Запрашиваем файл как бинарные данные
+    const r = await axios.get('/api/dishes/export/', { responseType: 'blob' })
+    
+    // Создаем ссылку для скачивания
+    const url = window.URL.createObjectURL(new Blob([r.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', 'dishes_export.xlsx')
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } catch (e) {
+    console.error("Ошибка скачивания:", e)
+    alert("Ошибка скачивания Excel. Проверьте консоль браузера (F12) и убедитесь, что сервер Django перезапущен.")
+  }
 }
 // ----------------------------------------------------
 
@@ -224,28 +239,45 @@ onBeforeMount(async () => {
     Мин. цена: {{ dishStats.min_price }}
   </div>
   
-  <!-- НОВОЕ: Кнопка выгрузки в Excel (Задание 10) -->
+  <!-- Кнопка выгрузки в Excel -->
   <div class="mb-3">
     <button class="btn btn-success" @click="exportToExcel">
       <i class="bi bi-file-earmark-excel"></i> Скачать в Excel
     </button>
   </div>
 
-  <!-- Фильтр по автору (только для суперюзера) -->
-  <div v-if="currentUser.is_superuser" class="mb-3 d-flex align-items-center gap-2 bg-light p-2 rounded border">
-    <label class="fw-bold mb-0">Фильтр по автору (Superuser):</label>
-    <select v-model="selectedUserId" @change="onFilterChange" class="form-select w-auto">
-      <option value="">Все пользователи</option>
-      <option v-for="profile in allProfiles" :key="profile.id" :value="profile.user.id">
-        {{ profile.user.username }}
-      </option>
-    </select>
-  </div>
+  <!-- Блок фильтров -->
+  <div class="mb-4 p-3 bg-light rounded border">
+    <h6 class="fw-bold mb-3">Фильтры:</h6>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      
+      <div v-if="currentUser.is_superuser">
+        <label class="form-label mb-1" style="font-size: 12px;">По автору (Superuser)</label>
+        <select v-model="selectedUserId" @change="onFilterChange" class="form-select">
+          <option value="">Все пользователи</option>
+          <option v-for="profile in allProfiles" :key="profile.id" :value="profile.user.id">
+            {{ profile.user.username }}
+          </option>
+        </select>
+      </div>
 
-  <!-- Фильтры по столбцам (Название и Цена) -->
-  <div class="mb-3 d-flex gap-2">
-    <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Фильтр по названию" style="max-width: 250px;" />
-    <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена до..." style="max-width: 150px;" />
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
+        <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
+      </div>
+
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По цене (до)</label>
+        <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+      </div>
+
+      <div>
+        <button class="btn btn-outline-secondary" @click="resetFilters">
+          <i class="bi bi-eraser"></i> Сбросить
+        </button>
+      </div>
+      
+    </div>
   </div>
 
   <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
@@ -332,7 +364,6 @@ onBeforeMount(async () => {
     </tbody>
   </table>
 
-  <!-- Блок пагинации -->
   <nav aria-label="Page navigation">
     <ul class="pagination justify-content-center">
       <li class="page-item" :class="{ disabled: page === 1 }">
@@ -361,14 +392,9 @@ onBeforeMount(async () => {
           <select v-model="dishToEdit.category_id" class="form-select mb-2">
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
           </select>
-
-          <img v-if="dishToEdit.picture" :src="dishToEdit.picture"
-               style="max-height: 100px;" class="mb-2" />
-
-          <input class="form-control mb-2" type="file"
-                 ref="dishEditPictureRef" @change="onDishEditPictureChange" />
-          <img v-if="dishEditPicturePreviewUrl" :src="dishEditPicturePreviewUrl"
-               style="max-height: 100px;" />
+          <img v-if="dishToEdit.picture" :src="dishToEdit.picture" style="max-height: 100px;" class="mb-2" />
+          <input class="form-control mb-2" type="file" ref="dishEditPictureRef" @change="onDishEditPictureChange" />
+          <img v-if="dishEditPicturePreviewUrl" :src="dishEditPicturePreviewUrl" style="max-height: 100px;" />
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
@@ -391,7 +417,6 @@ onBeforeMount(async () => {
             <input class="form-control" type="file" multiple ref="albumUploadRef" />
             <button class="btn btn-primary mt-2" @click="onAlbumUpload">Загрузить</button>
           </div>
-
           <div class="d-flex flex-wrap gap-3">
             <div v-for="photo in albumDish.images" :key="photo.id" class="text-center">
               <img :src="photo.picture" style="max-height: 100px; cursor: pointer;" class="mb-1" @click="openImageViewer(photo.picture)" />
