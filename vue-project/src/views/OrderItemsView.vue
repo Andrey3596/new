@@ -7,12 +7,19 @@ const orders = ref([])
 const dishes = ref([])
 const page = ref(1)
 const totalItems = ref(0)
+
 const filterOrder = ref('')
+const filterDishId = ref('')
+const filterQuantity = ref('')
+const filterPrice = ref('')
 
 async function fetchOrderItems() {
   const params = {
     page: page.value,
-    order: filterOrder.value || undefined
+    order: filterOrder.value || undefined,
+    dish_id: filterDishId.value || undefined,
+    quantity: filterQuantity.value || undefined,
+    price: filterPrice.value || undefined
   }
   const r = await axios.get('/api/orderitems/', { params })
   orderItems.value = r.data.results ? r.data.results : r.data
@@ -30,6 +37,15 @@ async function fetchDishes() {
 }
 
 function onFilterChange() {
+  page.value = 1
+  fetchOrderItems()
+}
+
+function resetFilters() {
+  filterOrder.value = ''
+  filterDishId.value = ''
+  filterQuantity.value = ''
+  filterPrice.value = ''
   page.value = 1
   fetchOrderItems()
 }
@@ -99,8 +115,34 @@ onBeforeMount(async () => {
     Мин. кол-во: {{ itemStats.min_quantity }}
   </div>
 
-  <div class="mb-3 d-flex gap-2">
-    <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID Заказа" style="max-width: 150px;" />
+  <div class="mb-4 p-3 bg-light rounded border">
+    <h6 class="fw-bold mb-3">Фильтры:</h6>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По ID Заказа</label>
+        <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID" />
+      </div>
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По блюду</label>
+        <select v-model="filterDishId" @change="onFilterChange" class="form-select">
+          <option value="">Все блюда</option>
+          <option v-for="d in dishes" :key="d.id" :value="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">Кол-во (до)</label>
+        <input v-model="filterQuantity" @input="onFilterChange" type="number" class="form-control" placeholder="Кол-во" />
+      </div>
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">Цена (до)</label>
+        <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+      </div>
+      <div>
+        <button class="btn btn-outline-secondary" @click="resetFilters">
+          <i class="bi bi-eraser"></i> Сбросить
+        </button>
+      </div>
+    </div>
   </div>
 
   <form @submit.prevent="onItemAdd" class="row g-2 mb-3">
@@ -193,3 +235,6 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+</style>

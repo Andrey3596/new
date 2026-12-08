@@ -13,6 +13,7 @@ const allProfiles = ref([])
 const selectedUserId = ref('') 
 const filterName = ref('')
 const filterPrice = ref('')
+const filterCategoryId = ref('')
 const page = ref(1)
 const totalDishes = ref(0)
 
@@ -33,6 +34,7 @@ async function fetchDishes() {
     page: page.value,
     name: filterName.value || undefined,
     price: filterPrice.value || undefined,
+    category_id: filterCategoryId.value || undefined,
     user: selectedUserId.value || undefined
   }
     
@@ -50,6 +52,7 @@ function onFilterChange() {
 function resetFilters() {
   filterName.value = ''
   filterPrice.value = ''
+  filterCategoryId.value = ''
   selectedUserId.value = ''
   page.value = 1
   fetchDishes()
@@ -233,7 +236,7 @@ onBeforeMount(async () => {
     <div class="d-flex flex-wrap gap-3 align-items-end">
       
       <div v-if="currentUser.is_superuser">
-        <label class="form-label mb-1" style="font-size: 12px;">По автору (Superuser)</label>
+        <label class="form-label mb-1" style="font-size: 12px;">По автору</label>
         <select v-model="selectedUserId" @change="onFilterChange" class="form-select">
           <option value="">Все пользователи</option>
           <option v-for="profile in allProfiles" :key="profile.id" :value="profile.user.id">
@@ -250,6 +253,14 @@ onBeforeMount(async () => {
       <div>
         <label class="form-label mb-1" style="font-size: 12px;">По цене (до)</label>
         <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+      </div>
+
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По категории</label>
+        <select v-model="filterCategoryId" @change="onFilterChange" class="form-select">
+          <option value="">Все категории</option>
+          <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+        </select>
       </div>
 
       <div>

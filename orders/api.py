@@ -55,6 +55,9 @@ class OrdersViewSet(
         user_param = self.request.query_params.get('user_id')
         if user_param:
             qs = qs.filter(user_id=user_param)
+        amount_param = self.request.query_params.get('total_amount')
+        if amount_param:
+            qs = qs.filter(total_amount__lte=amount_param)
         return qs
     
     
@@ -115,6 +118,10 @@ class DishsViewSet(mixins.CreateModelMixin,
         price_param = self.request.query_params.get('price')
         if price_param:
             qs = qs.filter(price__lte=price_param) 
+
+        category_param = self.request.query_params.get('category_id')
+        if category_param:
+            qs = qs.filter(category_id=category_param)
 
         if self.request.user.is_superuser:
             user_id = self.request.query_params.get('user')
@@ -212,14 +219,42 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
 
     def get_queryset(self):
         qs = super().get_queryset()
+        
         order_param = self.request.query_params.get('order')
         if order_param:
             qs = qs.filter(order_id=order_param)
+            
+        dish_param = self.request.query_params.get('dish_id')
+        if dish_param:
+            qs = qs.filter(dish_id=dish_param)
+            
+        quantity_param = self.request.query_params.get('quantity')
+        if quantity_param:
+            qs = qs.filter(quantity__lte=quantity_param)
+            
+        price_param = self.request.query_params.get('price')
+        if price_param:
+            qs = qs.filter(price__lte=price_param)
+            
         return qs
 
 
-class ProfileViewSet(GenericViewSet):
-    queryset = User.objects.all()
+class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
+    queryset = Profile.objects.all()
+    serializer_class = ProfileSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        
+        username_param = self.request.query_params.get('username')
+        if username_param:
+            qs = qs.filter(user__username__icontains=username_param)
+            
+        role_param = self.request.query_params.get('role')
+        if role_param:
+            qs = qs.filter(role=role_param)
+            
+        return qs
 
     @method_decorator(ensure_csrf_cookie)
     @action(detail=False, url_path="me", methods=['GET'])

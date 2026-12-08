@@ -24,6 +24,12 @@ function onFilterChange() {
   fetchCategories()
 }
 
+function resetFilters() {
+  filterName.value = ''
+  page.value = 1
+  fetchCategories()
+}
+
 watch(page, () => { fetchCategories() })
 
 const categoryToAdd = ref({ name: '' })
@@ -112,8 +118,19 @@ onBeforeMount(async () => {
     Максимальный ID: {{ categoryStats.max_id }}
   </div>
 
-  <div class="mb-3 d-flex gap-2">
-    <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Фильтр по названию" style="max-width: 250px;" />
+  <div class="mb-4 p-3 bg-light rounded border">
+    <h6 class="fw-bold mb-3">Фильтры:</h6>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
+        <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
+      </div>
+      <div>
+        <button class="btn btn-outline-secondary" @click="resetFilters">
+          <i class="bi bi-eraser"></i> Сбросить
+        </button>
+      </div>
+    </div>
   </div>
 
   <div v-if="!profileStore.isOtpGood" class="alert alert-warning">

@@ -7,6 +7,7 @@ const profiles = ref([])
 const page = ref(1)
 const totalOrders = ref(0)
 const filterStatus = ref('')
+const filterAmount = ref('')
 
 const statuses = [
   { value: 'processing', label: 'В обработке' },
@@ -18,7 +19,8 @@ const statuses = [
 async function fetchOrders() {
   const params = {
     page: page.value,
-    status: filterStatus.value || undefined
+    status: filterStatus.value || undefined,
+    total_amount: filterAmount.value || undefined
   }
   const r = await axios.get('/api/orders/', { params })
   orders.value = r.data.results ? r.data.results : r.data
@@ -31,6 +33,13 @@ async function fetchProfiles() {
 }
 
 function onFilterChange() {
+  page.value = 1
+  fetchOrders()
+}
+
+function resetFilters() {
+  filterStatus.value = ''
+  filterAmount.value = ''
   page.value = 1
   fetchOrders()
 }
@@ -96,11 +105,26 @@ onBeforeMount(async () => {
     Мин. сумма: {{ orderStats.min_amount }}
   </div>
 
-  <div class="mb-3 d-flex gap-2">
-    <select v-model="filterStatus" @change="onFilterChange" class="form-select" style="max-width: 200px;">
-      <option value="">Все статусы</option>
-      <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
-    </select>
+  <div class="mb-4 p-3 bg-light rounded border">
+    <h6 class="fw-bold mb-3">Фильтры:</h6>
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По статусу</label>
+        <select v-model="filterStatus" @change="onFilterChange" class="form-select">
+          <option value="">Все статусы</option>
+          <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label mb-1" style="font-size: 12px;">По сумме (до)</label>
+        <input v-model="filterAmount" @input="onFilterChange" type="number" class="form-control" placeholder="Сумма" />
+      </div>
+      <div>
+        <button class="btn btn-outline-secondary" @click="resetFilters">
+          <i class="bi bi-eraser"></i> Сбросить
+        </button>
+      </div>
+    </div>
   </div>
 
   <form @submit.prevent="onOrderAdd" class="row g-2 mb-3">
@@ -190,3 +214,6 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+</style>
