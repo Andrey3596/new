@@ -2,6 +2,9 @@
 import axios from 'axios';
 import { ref } from 'vue';
 import QrcodeVue from 'qrcode.vue';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
 
 const totp_url = ref("");
 const key = ref("");
@@ -21,7 +24,7 @@ async function checkkey() {
 </script>
 
 <template>
-  <div class="container mt-4" style="max-width: 400px;">
+  <div class="container mt-4" style="max-width: 400px;" v-if="profileStore.isAuthenticated">
     <h2 class="mb-3">Двойная аутентификация</h2>
     <div style="display: grid; gap: 8px;">
       <button @click="ongeneratetclick" class="btn btn-primary">Сгенерировать код (QR)</button>
@@ -41,5 +44,9 @@ async function checkkey() {
       
       <div v-if="status" class="mt-2 fw-bold">{{ status }}</div>
     </div>
+  </div>
+
+  <div v-else class="alert alert-warning mt-4 container" style="max-width: 400px;">
+    Для настройки двойной аутентификации <router-link to="/login">войдите в систему</router-link>.
   </div>
 </template>

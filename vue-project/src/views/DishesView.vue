@@ -218,157 +218,166 @@ onBeforeMount(async () => {
 <template>
   <h1>Блюда</h1>
   
-  <div class="mb-3 fw-bold text-primary">
-    Статистика: Всего блюд: {{ dishStats.count }} | 
-    Средняя цена: {{ dishStats.avg_price ? dishStats.avg_price.toFixed(2) : 0 }} | 
-    Макс. цена: {{ dishStats.max_price }} | 
-    Мин. цена: {{ dishStats.min_price }}
-  </div>
-  
-  <div class="mb-3">
-    <button class="btn btn-success" @click="exportToExcel">
-      <i class="bi bi-file-earmark-excel"></i> Скачать в Excel
-    </button>
-  </div>
+  <div v-if="profileStore.isAuthenticated">
+    <div class="mb-3 fw-bold text-primary">
+      Статистика: Всего блюд: {{ dishStats.count }} | 
+      Средняя цена: {{ dishStats.avg_price ? dishStats.avg_price.toFixed(2) : 0 }} | 
+      Макс. цена: {{ dishStats.max_price }} | 
+      Мин. цена: {{ dishStats.min_price }}
+    </div>
+    
+    <div class="mb-3">
+      <button class="btn btn-success" @click="exportToExcel">
+        <i class="bi bi-file-earmark-excel"></i> Скачать в Excel
+      </button>
+    </div>
 
-  <div class="mb-4 p-3 bg-light rounded border">
-    <h6 class="fw-bold mb-3">Фильтры:</h6>
-    <div class="d-flex flex-wrap gap-3 align-items-end">
-      
-      <div v-if="currentUser.is_superuser">
-        <label class="form-label mb-1" style="font-size: 12px;">По автору</label>
-        <select v-model="selectedUserId" @change="onFilterChange" class="form-select">
-          <option value="">Все пользователи</option>
-          <option v-for="profile in allProfiles" :key="profile.id" :value="profile.user.id">
-            {{ profile.user.username }}
-          </option>
-        </select>
+    <div class="mb-4 p-3 bg-light rounded border">
+      <h6 class="fw-bold mb-3">Фильтры:</h6>
+      <div class="d-flex flex-wrap gap-3 align-items-end">
+        
+        <div v-if="currentUser.is_superuser">
+          <label class="form-label mb-1" style="font-size: 12px;">По автору</label>
+          <select v-model="selectedUserId" @change="onFilterChange" class="form-select">
+            <option value="">Все пользователи</option>
+            <option v-for="profile in allProfiles" :key="profile.id" :value="profile.user.id">
+              {{ profile.user.username }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
+          <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
+        </div>
+
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По цене (до)</label>
+          <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+        </div>
+
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По категории</label>
+          <select v-model="filterCategoryId" @change="onFilterChange" class="form-select">
+            <option value="">Все категории</option>
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+          </select>
+        </div>
+
+        <div>
+          <button class="btn btn-outline-secondary" @click="resetFilters">
+            <i class="bi bi-eraser"></i> Сбросить
+          </button>
+        </div>
+        
       </div>
+    </div>
 
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
-        <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
+    <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
+      Для добавления или редактирования блюд пройдите <router-link to="/otp">двойную аутентификацию</router-link>.
+    </div>
+    <div v-else-if="!profileStore.isSuperuser && profileStore.userRole !== 1" class="alert alert-danger">
+      У вас недостаточно прав для редактирования блюд (только для сотрудников).
+    </div>
+
+    <form v-if="profileStore.isOtpGood && (profileStore.isSuperuser || profileStore.userRole === 1)" @submit.prevent="onDishAdd" class="row g-2 mb-3">
+      <div class="col">
+        <input v-model="dishToAdd.name" class="form-control" placeholder="Название" required />
       </div>
-
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По цене (до)</label>
-        <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+      <div class="col">
+        <input v-model="dishToAdd.description" class="form-control" placeholder="Описание" />
       </div>
-
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По категории</label>
-        <select v-model="filterCategoryId" @change="onFilterChange" class="form-select">
-          <option value="">Все категории</option>
+      <div class="col">
+        <input v-model="dishToAdd.price" class="form-control" placeholder="Цена" required />
+      </div>
+      <div class="col">
+        <select v-model="dishToAdd.category_id" class="form-select" required>
+          <option value="" disabled>Категория</option>
           <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
         </select>
       </div>
-
-      <div>
-        <button class="btn btn-outline-secondary" @click="resetFilters">
-          <i class="bi bi-eraser"></i> Сбросить
-        </button>
+      <div class="col-auto">
+        <input class="form-control" type="file" ref="dishAddPictureRef" @change="onDishAddPictureChange" />
       </div>
-      
-    </div>
+      <div class="col-auto" v-if="dishAddPicturePreviewUrl">
+        <img :src="dishAddPicturePreviewUrl" style="max-height: 60px;" />
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Добавить</button>
+      </div>
+    </form>
+
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Фото</th>
+          <th>Название</th>
+          <th>Описание</th>
+          <th>Цена</th>
+          <th>Категория</th>
+          <th>Автор</th>
+          <th>Альбом</th> 
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="dish in dishes" :key="dish.id">
+          <td>{{ dish.id }}</td>
+          <td>
+            <img v-if="dish.picture" :src="dish.picture"
+                 style="max-height: 60px; cursor: pointer;"
+                 @click="openImageViewer(dish.picture)" />
+          </td>
+          <td>{{ dish.name }}</td>
+          <td>{{ dish.description }}</td>
+          <td>{{ dish.price }}</td>
+          <td>{{ dish.category ? dish.category.name : '—' }}</td>
+          <td>{{ dish.user ? dish.user.username : '—' }}</td>
+          
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <img v-for="img in dish.images" 
+                   :key="img.id" 
+                   :src="img.picture" 
+                   style="max-height: 50px; cursor: pointer;" 
+                   @click="openImageViewer(img.picture)" />
+            </div>
+          </td>
+
+          <td>
+            <div v-if="profileStore.isOtpGood && (profileStore.isSuperuser || profileStore.userRole === 1)">
+              <button class="btn btn-info btn-sm me-1" @click="openAlbumManager(dish)" title="Альбом">
+                <i class="bi bi-images"></i>
+              </button>
+              <button class="btn btn-success btn-sm me-1" @click="onDishEditClick(dish)"
+                      data-bs-toggle="modal" data-bs-target="#editDishModal"><i class="bi bi-pen-fill"></i></button>
+              <button class="btn btn-danger btn-sm" @click="onDishRemove(dish)"><i class="bi bi-x"></i></button>
+            </div>
+            <span v-else class="text-muted">Нет доступа</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav aria-label="Page navigation">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" :class="{ disabled: page === 1 }">
+          <button class="page-link" @click="page -= 1">Назад</button>
+        </li>
+        <li class="page-item disabled">
+          <span class="page-link">Страница {{ page }} (Всего: {{ totalDishes }})</span>
+        </li>
+        <li class="page-item" :class="{ disabled: dishes.length < 10 }">
+          <button class="page-link" @click="page += 1">Вперед</button>
+        </li>
+      </ul>
+    </nav>
   </div>
 
-  <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
-    Для добавления или редактирования блюд пройдите <router-link to="/otp">двойную аутентификацию</router-link>.
+  <div v-else class="alert alert-info mt-4">
+    Пожалуйста, <router-link to="/login">войдите в систему</router-link>, чтобы просмотреть данные.
   </div>
-
-  <form v-if="profileStore.isOtpGood" @submit.prevent="onDishAdd" class="row g-2 mb-3">
-    <div class="col">
-      <input v-model="dishToAdd.name" class="form-control" placeholder="Название" required />
-    </div>
-    <div class="col">
-      <input v-model="dishToAdd.description" class="form-control" placeholder="Описание" />
-    </div>
-    <div class="col">
-      <input v-model="dishToAdd.price" class="form-control" placeholder="Цена" required />
-    </div>
-    <div class="col">
-      <select v-model="dishToAdd.category_id" class="form-select" required>
-        <option value="" disabled>Категория</option>
-        <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-      </select>
-    </div>
-    <div class="col-auto">
-      <input class="form-control" type="file" ref="dishAddPictureRef" @change="onDishAddPictureChange" />
-    </div>
-    <div class="col-auto" v-if="dishAddPicturePreviewUrl">
-      <img :src="dishAddPicturePreviewUrl" style="max-height: 60px;" />
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary">Добавить</button>
-    </div>
-  </form>
-
-  <table class="table table-striped">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Фото</th>
-        <th>Название</th>
-        <th>Описание</th>
-        <th>Цена</th>
-        <th>Категория</th>
-        <th>Автор</th>
-        <th>Альбом</th> 
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="dish in dishes" :key="dish.id">
-        <td>{{ dish.id }}</td>
-        <td>
-          <img v-if="dish.picture" :src="dish.picture"
-               style="max-height: 60px; cursor: pointer;"
-               @click="openImageViewer(dish.picture)" />
-        </td>
-        <td>{{ dish.name }}</td>
-        <td>{{ dish.description }}</td>
-        <td>{{ dish.price }}</td>
-        <td>{{ dish.category ? dish.category.name : '—' }}</td>
-        <td>{{ dish.user ? dish.user.username : '—' }}</td>
-        
-        <td>
-          <div class="d-flex flex-wrap gap-1">
-            <img v-for="img in dish.images" 
-                 :key="img.id" 
-                 :src="img.picture" 
-                 style="max-height: 50px; cursor: pointer;" 
-                 @click="openImageViewer(img.picture)" />
-          </div>
-        </td>
-
-        <td>
-          <div v-if="profileStore.isOtpGood">
-            <button class="btn btn-info btn-sm me-1" @click="openAlbumManager(dish)" title="Альбом">
-              <i class="bi bi-images"></i>
-            </button>
-            <button class="btn btn-success btn-sm me-1" @click="onDishEditClick(dish)"
-                    data-bs-toggle="modal" data-bs-target="#editDishModal"><i class="bi bi-pen-fill"></i></button>
-            <button class="btn btn-danger btn-sm" @click="onDishRemove(dish)"><i class="bi bi-x"></i></button>
-          </div>
-          <span v-else class="text-muted">Нет доступа</span>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-
-  <nav aria-label="Page navigation">
-    <ul class="pagination justify-content-center">
-      <li class="page-item" :class="{ disabled: page === 1 }">
-        <button class="page-link" @click="page -= 1">Назад</button>
-      </li>
-      <li class="page-item disabled">
-        <span class="page-link">Страница {{ page }} (Всего: {{ totalDishes }})</span>
-      </li>
-      <li class="page-item" :class="{ disabled: dishes.length < 10 }">
-        <button class="page-link" @click="page += 1">Вперед</button>
-      </li>
-    </ul>
-  </nav>
 
   <div class="modal fade" id="editDishModal" tabindex="-1">
     <div class="modal-dialog">

@@ -7,6 +7,7 @@ const { isAuthenticated, userName } = storeToRefs(profileStore)
 
 async function onLogoutButtonClick() {
     profileStore.logout();
+    window.location.reload();
 }
 </script>
 

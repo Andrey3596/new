@@ -112,84 +112,93 @@ onBeforeMount(async () => {
 <template>
   <h1>Категории</h1>
   
-  <div class="mb-3 fw-bold text-primary">
-    Статистика: Всего записей: {{ categoryStats.count }} | 
-    Минимальный ID: {{ categoryStats.min_id }} | 
-    Максимальный ID: {{ categoryStats.max_id }}
-  </div>
+  <div v-if="profileStore.isAuthenticated">
+    <div class="mb-3 fw-bold text-primary">
+      Статистика: Всего записей: {{ categoryStats.count }} | 
+      Минимальный ID: {{ categoryStats.min_id }} | 
+      Максимальный ID: {{ categoryStats.max_id }}
+    </div>
 
-  <div class="mb-4 p-3 bg-light rounded border">
-    <h6 class="fw-bold mb-3">Фильтры:</h6>
-    <div class="d-flex flex-wrap gap-3 align-items-end">
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
-        <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
-      </div>
-      <div>
-        <button class="btn btn-outline-secondary" @click="resetFilters">
-          <i class="bi bi-eraser"></i> Сбросить
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
-    Для добавления или редактирования категорий пройдите <router-link to="/otp">двойную аутентификацию</router-link>.
-  </div>
-  
-  <form v-if="profileStore.isOtpGood" @submit.prevent="onCategoryAdd" class="row g-2 mb-3">
-    <div class="col-auto">
-      <input v-model="categoryToAdd.name" class="form-control" placeholder="Название" required />
-    </div>
-    <div class="col-auto">
-      <input class="form-control" type="file" ref="categoryAddPictureRef" @change="onCategoryAddPictureChange" />
-    </div>
-    <div class="col-auto" v-if="categoryAddPicturePreviewUrl">
-      <img :src="categoryAddPicturePreviewUrl" style="max-height: 60px;" />
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary">Добавить</button>
-    </div>
-  </form>
-
-  <ul class="list-group">
-    <li v-for="cat in categories" :key="cat.id"
-        class="list-group-item d-flex justify-content-between align-items-center">
-      <div class="d-flex align-items-center gap-3">
-        <img v-if="cat.picture" :src="cat.picture"
-             style="max-height: 60px; cursor: pointer;"
-             @click="openImageViewer(cat.picture)" />
-        <span>{{ cat.name }}</span>
-      </div>
-      
-      <div>
-        <div v-if="profileStore.isOtpGood">
-          <button class="btn btn-success btn-sm me-1" @click="onCategoryEditClick(cat)"
-            data-bs-toggle="modal" data-bs-target="#editCategoryModal">
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger btn-sm" @click="onCategoryRemove(cat)">
-            <i class="bi bi-x"></i>
+    <div class="mb-4 p-3 bg-light rounded border">
+      <h6 class="fw-bold mb-3">Фильтры:</h6>
+      <div class="d-flex flex-wrap gap-3 align-items-end">
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По названию</label>
+          <input v-model="filterName" @input="onFilterChange" class="form-control" placeholder="Введите название" />
+        </div>
+        <div>
+          <button class="btn btn-outline-secondary" @click="resetFilters">
+            <i class="bi bi-eraser"></i> Сбросить
           </button>
         </div>
-        <span v-else class="text-muted">Нет доступа</span>
       </div>
-    </li>
-  </ul>
+    </div>
 
-  <nav aria-label="Page navigation" class="mt-3">
-    <ul class="pagination justify-content-center">
-      <li class="page-item" :class="{ disabled: page === 1 }">
-        <button class="page-link" @click="page -= 1">Назад</button>
-      </li>
-      <li class="page-item disabled">
-        <span class="page-link">Страница {{ page }} (Всего: {{ totalCategories }})</span>
-      </li>
-      <li class="page-item" :class="{ disabled: categories.length < 10 }">
-        <button class="page-link" @click="page += 1">Вперед</button>
+    <div v-if="!profileStore.isOtpGood" class="alert alert-warning">
+      Для добавления или редактирования категорий пройдите <router-link to="/otp">двойную аутентификацию</router-link>.
+    </div>
+    <div v-else-if="!profileStore.isSuperuser && profileStore.userRole !== 1" class="alert alert-danger">
+      У вас недостаточно прав для редактирования категорий (только для сотрудников).
+    </div>
+    
+    <form v-if="profileStore.isOtpGood && (profileStore.isSuperuser || profileStore.userRole === 1)" @submit.prevent="onCategoryAdd" class="row g-2 mb-3">
+      <div class="col-auto">
+        <input v-model="categoryToAdd.name" class="form-control" placeholder="Название" required />
+      </div>
+      <div class="col-auto">
+        <input class="form-control" type="file" ref="categoryAddPictureRef" @change="onCategoryAddPictureChange" />
+      </div>
+      <div class="col-auto" v-if="categoryAddPicturePreviewUrl">
+        <img :src="categoryAddPicturePreviewUrl" style="max-height: 60px;" />
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Добавить</button>
+      </div>
+    </form>
+
+    <ul class="list-group">
+      <li v-for="cat in categories" :key="cat.id"
+          class="list-group-item d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+          <img v-if="cat.picture" :src="cat.picture"
+               style="max-height: 60px; cursor: pointer;"
+               @click="openImageViewer(cat.picture)" />
+          <span>{{ cat.name }}</span>
+        </div>
+        
+        <div>
+          <div v-if="profileStore.isOtpGood && (profileStore.isSuperuser || profileStore.userRole === 1)">
+            <button class="btn btn-success btn-sm me-1" @click="onCategoryEditClick(cat)"
+              data-bs-toggle="modal" data-bs-target="#editCategoryModal">
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" @click="onCategoryRemove(cat)">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+          <span v-else class="text-muted">Нет доступа</span>
+        </div>
       </li>
     </ul>
-  </nav>
+
+    <nav aria-label="Page navigation" class="mt-3">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" :class="{ disabled: page === 1 }">
+          <button class="page-link" @click="page -= 1">Назад</button>
+        </li>
+        <li class="page-item disabled">
+          <span class="page-link">Страница {{ page }} (Всего: {{ totalCategories }})</span>
+        </li>
+        <li class="page-item" :class="{ disabled: categories.length < 10 }">
+          <button class="page-link" @click="page += 1">Вперед</button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <div v-else class="alert alert-info mt-4">
+    Пожалуйста, <router-link to="/login">войдите в систему</router-link>, чтобы просмотреть данные.
+  </div>
 
   <div class="modal fade" id="editCategoryModal" tabindex="-1">
     <div class="modal-dialog">
@@ -226,3 +235,6 @@ onBeforeMount(async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+</style>

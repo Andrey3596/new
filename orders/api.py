@@ -14,7 +14,7 @@ from django.db.models import Avg, Count, Max, Min
 from rest_framework import serializers
 import pyotp
 import datetime
-from orders.permissions import TotpRequired
+from orders.permissions import TotpRequired, IsStaffOrAdmin
 from openpyxl import Workbook
 from django.http import HttpResponse
 
@@ -29,6 +29,7 @@ class OrdersViewSet(
     ):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated]
 
     class statsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
@@ -88,7 +89,7 @@ class CategorysViewSet(mixins.CreateModelMixin,
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [IsAuthenticated()]
-        return [IsAuthenticated(), TotpRequired()]
+        return [IsAuthenticated(), TotpRequired(), IsStaffOrAdmin()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -179,7 +180,7 @@ class DishsViewSet(mixins.CreateModelMixin,
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [IsAuthenticated()]
-        return [IsAuthenticated(), TotpRequired()]
+        return [IsAuthenticated(), TotpRequired(), IsStaffOrAdmin()]
     
     
 class DishImagesViewSet(
@@ -190,6 +191,7 @@ class DishImagesViewSet(
 ):
     queryset = DishImage.objects.all()
     serializer_class = DishImageSerializer
+    permission_classes = [IsAuthenticated]
     
 class OrderItemsViewSet(mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
@@ -199,6 +201,7 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
     viewsets.GenericViewSet):
     queryset = OrderItem.objects.all()
     serializer_class = OrderItemSerializer
+    permission_classes = [IsAuthenticated]
 
     class statsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
@@ -242,6 +245,11 @@ class OrderItemsViewSet(mixins.CreateModelMixin,
 class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
+
+    def get_permissions(self):
+        if self.action in ['login', 'get_me']:
+            return []
+        return [IsAuthenticated()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -318,7 +326,7 @@ class ProfileViewSet(mixins.ListModelMixin, GenericViewSet):
         k = pyotp.TOTP(self.request.user.profile.totp_key)
         if k.verify(serializer.validated_data['key']):
             request.session['totp_activated'] = True
-            request.session['totp_timeout'] = (datetime.datetime.now() + datetime.timedelta(seconds=60)).timestamp()
+            request.session['totp_timeout'] = (datetime.datetime.now() + datetime.timedelta(seconds=360)).timestamp()
             return Response({'status': 'ok'})
             
         request.session['totp_activated'] = False

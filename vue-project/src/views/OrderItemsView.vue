@@ -1,6 +1,9 @@
 <script setup>
 import { ref, onBeforeMount, watch } from 'vue'
 import axios from 'axios'
+import useProfileStore from '@/stores/profileStore'
+
+const profileStore = useProfileStore()
 
 const orderItems = ref([])
 const orders = ref([])
@@ -27,12 +30,12 @@ async function fetchOrderItems() {
 }
 
 async function fetchOrders() {
-  const r = await axios.get('/api/orders/')
+  const r = await axios.get('/api/orders/?page_size=1000')
   orders.value = r.data.results ? r.data.results : r.data
 }
 
 async function fetchDishes() {
-  const r = await axios.get('/api/dishes/')
+  const r = await axios.get('/api/dishes/?page_size=1000')
   dishes.value = r.data.results ? r.data.results : r.data
 }
 
@@ -52,16 +55,21 @@ function resetFilters() {
 
 watch(page, () => { fetchOrderItems() })
 
-const itemToAdd = ref({ order: '', dish_id: '', quantity: 1, price: '' })
+const itemToAdd = ref({ order_id: '', dish_name: '', quantity: 1, price: '' })
 
 async function onItemAdd() {
+  const dish = dishes.value.find(d => d.name === itemToAdd.value.dish_name)
+  if (!dish) {
+    alert("Блюдо с таким названием не найдено")
+    return
+  }
   await axios.post('/api/orderitems/', {
-    order: itemToAdd.value.order,
-    dish_id: itemToAdd.value.dish_id,
+    order: itemToAdd.value.order_id,
+    dish_id: dish.id,
     quantity: itemToAdd.value.quantity,
-    price: itemToAdd.value.price,
+    price: itemToAdd.value.price || dish.price,
   })
-  itemToAdd.value = { order: '', dish_id: '', quantity: 1, price: '' }
+  itemToAdd.value = { order_id: '', dish_name: '', quantity: 1, price: '' }
   await fetchOrderItems()
 }
 
@@ -108,107 +116,114 @@ onBeforeMount(async () => {
 
 <template>
   <h1>Позиции заказа</h1>
-  <div class="mb-3 fw-bold text-primary">
-    Статистика: Всего позиций: {{ itemStats.count }} | 
-    Среднее кол-во: {{ itemStats.avg_quantity ? itemStats.avg_quantity.toFixed(2) : 0 }} | 
-    Макс. кол-во: {{ itemStats.max_quantity }} | 
-    Мин. кол-во: {{ itemStats.min_quantity }}
+  
+  <div v-if="profileStore.isAuthenticated">
+    <div class="mb-3 fw-bold text-primary">
+      Статистика: Всего позиций: {{ itemStats.count }} | 
+      Среднее кол-во: {{ itemStats.avg_quantity ? itemStats.avg_quantity.toFixed(2) : 0 }} | 
+      Макс. кол-во: {{ itemStats.max_quantity }} | 
+      Мин. кол-во: {{ itemStats.min_quantity }}
+    </div>
+
+    <div class="mb-4 p-3 bg-light rounded border">
+      <h6 class="fw-bold mb-3">Фильтры:</h6>
+      <div class="d-flex flex-wrap gap-3 align-items-end">
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По ID Заказа</label>
+          <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID" />
+        </div>
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">По блюду</label>
+          <select v-model="filterDishId" @change="onFilterChange" class="form-select">
+            <option value="">Все блюда</option>
+            <option v-for="d in dishes" :key="d.id" :value="d.id">{{ d.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">Кол-во (до)</label>
+          <input v-model="filterQuantity" @input="onFilterChange" type="number" class="form-control" placeholder="Кол-во" />
+        </div>
+        <div>
+          <label class="form-label mb-1" style="font-size: 12px;">Цена (до)</label>
+          <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
+        </div>
+        <div>
+          <button class="btn btn-outline-secondary" @click="resetFilters">
+            <i class="bi bi-eraser"></i> Сбросить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <form @submit.prevent="onItemAdd" class="row g-2 mb-3">
+      <div class="col">
+        <input v-model="itemToAdd.order_id" list="orders-list" type="number" class="form-control" placeholder="ID заказа" required />
+        <datalist id="orders-list">
+          <option v-for="o in orders" :key="o.id" :value="o.id"></option>
+        </datalist>
+      </div>
+      <div class="col">
+        <input v-model="itemToAdd.dish_name" list="dishes-list" class="form-control" placeholder="Название блюда" required />
+        <datalist id="dishes-list">
+          <option v-for="d in dishes" :key="d.id" :value="d.name"></option>
+        </datalist>
+      </div>
+      <div class="col">
+        <input v-model="itemToAdd.quantity" type="number" class="form-control" placeholder="Кол-во" />
+      </div>
+      <div class="col">
+        <input v-model="itemToAdd.price" class="form-control" placeholder="Цена (авто)" />
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Добавить</button>
+      </div>
+    </form>
+
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Заказ</th>
+          <th>Блюдо</th>
+          <th>Кол-во</th>
+          <th>Цена</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="item in orderItems" :key="item.id">
+          <td>{{ item.id }}</td>
+          <td>#{{ item.order }}</td>
+          <td>{{ item.dish ? item.dish.name : '—' }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.price }}</td>
+          <td>
+            <button class="btn btn-success btn-sm me-1" @click="onItemEditClick(item)"
+                    data-bs-toggle="modal" data-bs-target="#editItemModal"><i class="bi bi-pen-fill"></i></button>
+            <button class="btn btn-danger btn-sm" @click="onItemRemove(item)"><i class="bi bi-x"></i></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav aria-label="Page navigation">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" :class="{ disabled: page === 1 }">
+          <button class="page-link" @click="page -= 1">Назад</button>
+        </li>
+        <li class="page-item disabled">
+          <span class="page-link">Страница {{ page }} (Всего: {{ totalItems }})</span>
+        </li>
+        <li class="page-item" :class="{ disabled: orderItems.length < 10 }">
+          <button class="page-link" @click="page += 1">Вперед</button>
+        </li>
+      </ul>
+    </nav>
   </div>
 
-  <div class="mb-4 p-3 bg-light rounded border">
-    <h6 class="fw-bold mb-3">Фильтры:</h6>
-    <div class="d-flex flex-wrap gap-3 align-items-end">
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По ID Заказа</label>
-        <input v-model="filterOrder" @input="onFilterChange" type="number" class="form-control" placeholder="ID" />
-      </div>
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">По блюду</label>
-        <select v-model="filterDishId" @change="onFilterChange" class="form-select">
-          <option value="">Все блюда</option>
-          <option v-for="d in dishes" :key="d.id" :value="d.id">{{ d.name }}</option>
-        </select>
-      </div>
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">Кол-во (до)</label>
-        <input v-model="filterQuantity" @input="onFilterChange" type="number" class="form-control" placeholder="Кол-во" />
-      </div>
-      <div>
-        <label class="form-label mb-1" style="font-size: 12px;">Цена (до)</label>
-        <input v-model="filterPrice" @input="onFilterChange" type="number" class="form-control" placeholder="Цена" />
-      </div>
-      <div>
-        <button class="btn btn-outline-secondary" @click="resetFilters">
-          <i class="bi bi-eraser"></i> Сбросить
-        </button>
-      </div>
-    </div>
+  <div v-else class="alert alert-info mt-4">
+    Пожалуйста, <router-link to="/login">войдите в систему</router-link>, чтобы просмотреть данные.
   </div>
-
-  <form @submit.prevent="onItemAdd" class="row g-2 mb-3">
-    <div class="col">
-      <select v-model="itemToAdd.order" class="form-select" required>
-        <option value="" disabled>Заказ</option>
-        <option v-for="o in orders" :key="o.id" :value="o.id">Заказ #{{ o.id }}</option>
-      </select>
-    </div>
-    <div class="col">
-      <select v-model="itemToAdd.dish_id" class="form-select" required>
-        <option value="" disabled>Блюдо</option>
-        <option v-for="d in dishes" :key="d.id" :value="d.id">{{ d.name }}</option>
-      </select>
-    </div>
-    <div class="col">
-      <input v-model="itemToAdd.quantity" type="number" class="form-control" placeholder="Кол-во" />
-    </div>
-    <div class="col">
-      <input v-model="itemToAdd.price" class="form-control" placeholder="Цена" />
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary">Добавить</button>
-    </div>
-  </form>
-
-  <table class="table table-striped">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Заказ</th>
-        <th>Блюдо</th>
-        <th>Кол-во</th>
-        <th>Цена</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="item in orderItems" :key="item.id">
-        <td>{{ item.id }}</td>
-        <td>#{{ item.order }}</td>
-        <td>{{ item.dish ? item.dish.name : '—' }}</td>
-        <td>{{ item.quantity }}</td>
-        <td>{{ item.price }}</td>
-        <td>
-          <button class="btn btn-success btn-sm me-1" @click="onItemEditClick(item)"
-                  data-bs-toggle="modal" data-bs-target="#editItemModal"><i class="bi bi-pen-fill"></i></button>
-          <button class="btn btn-danger btn-sm" @click="onItemRemove(item)"><i class="bi bi-x"></i></button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-
-  <nav aria-label="Page navigation">
-    <ul class="pagination justify-content-center">
-      <li class="page-item" :class="{ disabled: page === 1 }">
-        <button class="page-link" @click="page -= 1">Назад</button>
-      </li>
-      <li class="page-item disabled">
-        <span class="page-link">Страница {{ page }} (Всего: {{ totalItems }})</span>
-      </li>
-      <li class="page-item" :class="{ disabled: orderItems.length < 10 }">
-        <button class="page-link" @click="page += 1">Вперед</button>
-      </li>
-    </ul>
-  </nav>
 
   <div class="modal fade" id="editItemModal" tabindex="-1">
     <div class="modal-dialog">

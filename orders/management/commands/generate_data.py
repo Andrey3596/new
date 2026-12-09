@@ -13,7 +13,9 @@ class Command(BaseCommand):
 
         for _ in range(20):
             username = fake.unique.user_name()
-            User.objects.create_user(username=username, password='password123')
+            user = User.objects.create_user(username=username, password='password123')
+            user.profile.role = random.choice([0, 1, 2])
+            user.profile.save()
             
         users = User.objects.all()
         profiles = Profile.objects.all()
@@ -41,7 +43,7 @@ class Command(BaseCommand):
             order = Order.objects.create(
                 user=random.choice(profiles),
                 status=random.choice(['processing', 'ready', 'completed', 'cancelled']),
-                total_amount=0
+                total_amount=fake.random_number(digits=4)
             )
             orders.append(order)
 
