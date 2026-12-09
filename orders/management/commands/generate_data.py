@@ -62,9 +62,3 @@ class Command(BaseCommand):
                     dish=dish,
                     picture=f"dish_images/fake_{fake.uuid4()}.jpg"
                 )
-
-        self.stdout.write(self.style.SUCCESS('Генерация успешно завершена!'))
-        self.stdout.write(self.style.SUCCESS(f'Всего блюд: {Dish.objects.count()}'))
-        self.stdout.write(self.style.SUCCESS(f'Всего заказов: {Order.objects.count()}'))
-        self.stdout.write(self.style.SUCCESS(f'Всего позиций: {OrderItem.objects.count()}'))
-        self.stdout.write(self.style.SUCCESS(f'Всего фото: {DishImage.objects.count()}'))
