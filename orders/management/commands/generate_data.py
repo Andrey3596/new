@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from faker import Faker
 import random
 from django.contrib.auth.models import User
-from orders.models import Profile, Category, Dish, Order, OrderItem, DishImage
+from orders.models import Profile, Category, Dish, Order, OrderItem
 
 
 class Command(BaseCommand):
@@ -57,10 +57,3 @@ class Command(BaseCommand):
                 quantity=quantity,
                 price=dish.price
             )
-
-        for dish in dishes:
-            for _ in range(3):
-                DishImage.objects.create(
-                    dish=dish,
-                    picture=f"dish_images/fake_{fake.uuid4()}.jpg"
-                )

@@ -35,10 +35,11 @@ class DishSerializer(serializers.ModelSerializer):
         queryset=Category.objects.all(), write_only=True, source='category'
     )
     user = UserSerializer(read_only=True) 
+    images = DishImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Dish
-        fields = ['id', 'name', 'description', 'price', 'category', 'category_id', 'picture', 'user']
+        fields = ['id', 'name', 'description', 'price', 'category', 'category_id', 'picture', 'user', 'images']
 
     def create(self, validated_data):
         if 'request' in self.context:
